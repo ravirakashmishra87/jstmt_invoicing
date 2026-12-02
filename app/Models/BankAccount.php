@@ -10,7 +10,8 @@ class BankAccount extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'account_holder', 'bank_name', 'branch', 'account_number', 'ifsc', 'is_default', 'is_active',
+        'account_holder', 'bank_name', 'branch', 'account_number', 'ifsc', 'upi_id', 'upi_name',
+        'is_default', 'is_active',
     ];
 
     protected function casts(): array

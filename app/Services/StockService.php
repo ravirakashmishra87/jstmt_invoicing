@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CompanyProfile;
 use App\Models\Product;
 use App\Models\ProductSerial;
 use App\Models\StockBalance;
@@ -35,8 +36,9 @@ class StockService
         ?int $warehouseId = null,
         ?string $remarks = null,
         ?int $userId = null,
+        ?string $grnReference = null,
     ): void {
-        $this->move($productId, $qty, 0, $documentType, $documentId, $documentNumber, $serialNumber, $unitCost, $warehouseId, $remarks, $userId);
+        $this->move($productId, $qty, 0, $documentType, $documentId, $documentNumber, $serialNumber, $unitCost, $warehouseId, $remarks, $userId, null, $grnReference);
     }
 
     public function stockOut(
@@ -67,8 +69,9 @@ class StockService
         ?string $remarks,
         ?int $userId,
         ?int $serialId = null,
+        ?string $grnReference = null,
     ): void {
-        DB::transaction(function () use ($productId, $qtyIn, $qtyOut, $documentType, $documentId, $documentNumber, $serialNumber, $unitCost, $warehouseId, $remarks, $userId, $serialId) {
+        DB::transaction(function () use ($productId, $qtyIn, $qtyOut, $documentType, $documentId, $documentNumber, $serialNumber, $unitCost, $warehouseId, $remarks, $userId, $serialId, $grnReference) {
             $warehouseId = $warehouseId ?: $this->defaultWarehouseId();
             $product = Product::lockForUpdate()->findOrFail($productId);
 
@@ -79,7 +82,7 @@ class StockService
             $balance = StockBalance::where('id', $balance->id)->lockForUpdate()->first();
 
             $newQty = (float) $balance->quantity_on_hand + $qtyIn - $qtyOut;
-            $preventNegative = (bool) (optional(\App\Models\CompanyProfile::first())->prevent_negative_stock ?? true);
+            $preventNegative = (bool) (optional(CompanyProfile::first())->prevent_negative_stock ?? true);
             if ($preventNegative && $newQty < -0.0001) {
                 throw new RuntimeException("Insufficient stock for {$product->name}.");
             }
@@ -95,13 +98,15 @@ class StockService
 
             if ($serialNumber && $product->track_serial) {
                 if ($qtyIn > 0) {
-                    ProductSerial::create([
+                    $created = ProductSerial::create([
                         'product_id' => $productId,
                         'serial_number' => $serialNumber,
                         'warehouse_id' => $warehouseId,
                         'status' => 'in_stock',
                         'purchase_cost' => $unitCost,
+                        'grn_reference' => $grnReference,
                     ]);
+                    $serialId = $created->id;
                 }
                 if ($qtyOut > 0 && $serialId) {
                     ProductSerial::where('id', $serialId)->update(['status' => 'sold']);
@@ -157,6 +162,14 @@ class StockService
                     }
                 }
                 if ((float) $row->qty_in > 0) {
+                    $serialId = $row->product_serial_id;
+                    if (! $serialId && $row->serial_number) {
+                        $serialId = ProductSerial::query()
+                            ->where('product_id', $row->product_id)
+                            ->where('serial_number', $row->serial_number)
+                            ->value('id');
+                    }
+
                     $this->stockOut(
                         $row->product_id,
                         (float) $row->qty_in,
@@ -164,11 +177,17 @@ class StockService
                         $documentId,
                         $row->document_number,
                         $row->serial_number,
-                        $row->product_serial_id,
+                        $serialId,
                         $row->warehouse_id,
                         'Reversal of '.$row->document_number,
                         $userId
                     );
+
+                    if ($serialId) {
+                        ProductSerial::where('id', $serialId)->update([
+                            'status' => 'scrapped',
+                        ]);
+                    }
                 }
             }
         });

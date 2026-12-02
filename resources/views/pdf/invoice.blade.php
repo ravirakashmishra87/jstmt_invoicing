@@ -164,10 +164,26 @@
     <tr>
         <td>
             @if($bank)
-                <div class="strong">Bank details</div>
-                <div>{{ $bank->bank_name }} {{ $bank->branch }}</div>
-                <div>A/c {{ $bank->account_number }} &nbsp; IFSC {{ $bank->ifsc }}</div>
-                <div>{{ $bank->account_holder }}</div>
+                <table width="100%">
+                    <tr>
+                        <td style="vertical-align: top;">
+                            <div class="strong">Bank details</div>
+                            <div>{{ $bank->bank_name }} {{ $bank->branch }}</div>
+                            <div>A/c {{ $bank->account_number }} &nbsp; IFSC {{ $bank->ifsc }}</div>
+                            <div>{{ $bank->account_holder }}</div>
+                            @if($bank->upi_id)
+                                <div>UPI {{ $bank->upi_id }}</div>
+                            @endif
+                        </td>
+                        @if(! empty($upiQr))
+                            <td width="110" class="center" style="vertical-align: top;">
+                                <div class="strong" style="font-size: 7pt;">Scan to pay (UPI)</div>
+                                <img src="{{ $upiQr }}" width="96" height="96" alt="UPI QR">
+                                <div class="muted" style="font-size: 6.5pt;">{{ $bank->upi_id }}</div>
+                            </td>
+                        @endif
+                    </tr>
+                </table>
             @endif
             <div style="margin-top: 6px;">{{ $seller->declaration ?? '' }}</div>
         </td>

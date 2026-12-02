@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CommissionInvoiceController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailTemplateController;
+use App\Http\Controllers\GrnController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\ProductController;
@@ -38,6 +40,7 @@ Route::middleware('auth')->group(function () {
             'products.view' => 'products.index',
             'stock.view' => 'stock.index',
             'suppliers.view' => 'suppliers.index',
+            'grns.view' => 'grns.index',
             'reports.view' => 'reports.index',
             'communication.view' => 'communication.index',
             'settings.view' => 'settings.index',
@@ -161,6 +164,31 @@ Route::middleware('auth')->group(function () {
         Route::get('/proformas/{proforma}', [ProformaController::class, 'show'])->whereNumber('proforma')->name('proformas.show');
     });
 
+    Route::middleware('permission:commission_invoices.create')->group(function () {
+        Route::get('/commission-invoices/create', [CommissionInvoiceController::class, 'create'])->name('commission-invoices.create');
+        Route::post('/commission-invoices', [CommissionInvoiceController::class, 'store'])->name('commission-invoices.store');
+    });
+    Route::middleware('permission:commission_invoices.edit')->group(function () {
+        Route::get('/commission-invoices/{commissionInvoice}/edit', [CommissionInvoiceController::class, 'edit'])->whereNumber('commissionInvoice')->name('commission-invoices.edit');
+        Route::put('/commission-invoices/{commissionInvoice}', [CommissionInvoiceController::class, 'update'])->whereNumber('commissionInvoice')->name('commission-invoices.update');
+    });
+    Route::post('/commission-invoices/{commissionInvoice}/issue', [CommissionInvoiceController::class, 'issue'])
+        ->middleware('permission:commission_invoices.approve')
+        ->whereNumber('commissionInvoice')
+        ->name('commission-invoices.issue');
+    Route::post('/commission-invoices/{commissionInvoice}/cancel', [CommissionInvoiceController::class, 'cancel'])
+        ->middleware('permission:commission_invoices.approve')
+        ->whereNumber('commissionInvoice')
+        ->name('commission-invoices.cancel');
+    Route::get('/commission-invoices/{commissionInvoice}/pdf', [CommissionInvoiceController::class, 'pdf'])
+        ->middleware('permission:commission_invoices.print')
+        ->whereNumber('commissionInvoice')
+        ->name('commission-invoices.pdf');
+    Route::middleware('permission:commission_invoices.view')->group(function () {
+        Route::get('/commission-invoices', [CommissionInvoiceController::class, 'index'])->name('commission-invoices.index');
+        Route::get('/commission-invoices/{commissionInvoice}', [CommissionInvoiceController::class, 'show'])->whereNumber('commissionInvoice')->name('commission-invoices.show');
+    });
+
     Route::middleware('permission:invoices.create')->group(function () {
         Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
         Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
@@ -200,6 +228,27 @@ Route::middleware('auth')->group(function () {
         Route::post('/stock/adjustment', [StockController::class, 'storeAdjustment'])->name('stock.adjustment.store');
     });
 
+    Route::middleware('permission:grns.create')->group(function () {
+        Route::get('/grns/create', [GrnController::class, 'create'])->name('grns.create');
+        Route::post('/grns', [GrnController::class, 'store'])->name('grns.store');
+    });
+    Route::middleware('permission:grns.edit')->group(function () {
+        Route::get('/grns/{grn}/edit', [GrnController::class, 'edit'])->whereNumber('grn')->name('grns.edit');
+        Route::put('/grns/{grn}', [GrnController::class, 'update'])->whereNumber('grn')->name('grns.update');
+    });
+    Route::post('/grns/{grn}/issue', [GrnController::class, 'issue'])
+        ->middleware('permission:grns.approve')
+        ->whereNumber('grn')
+        ->name('grns.issue');
+    Route::post('/grns/{grn}/cancel', [GrnController::class, 'cancel'])
+        ->middleware('permission:grns.approve')
+        ->whereNumber('grn')
+        ->name('grns.cancel');
+    Route::middleware('permission:grns.view')->group(function () {
+        Route::get('/grns', [GrnController::class, 'index'])->name('grns.index');
+        Route::get('/grns/{grn}', [GrnController::class, 'show'])->whereNumber('grn')->name('grns.show');
+    });
+
     Route::middleware('permission:receipts.create')->group(function () {
         Route::get('/receipts/create', [ReceiptController::class, 'create'])->name('receipts.create');
         Route::post('/receipts', [ReceiptController::class, 'store'])->name('receipts.store');
@@ -226,7 +275,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/communication/preview', [CommunicationController::class, 'preview'])->name('communication.preview');
         Route::post('/communication/send', [CommunicationController::class, 'send'])->name('communication.send');
         Route::post('/communication/send/{type}/{id}', [CommunicationController::class, 'sendDocument'])
-            ->whereIn('type', ['quotation', 'proforma', 'invoice', 'receipt'])
+            ->whereIn('type', ['quotation', 'proforma', 'invoice', 'receipt', 'commission_invoice'])
             ->whereNumber('id')
             ->name('communication.send-document');
     });

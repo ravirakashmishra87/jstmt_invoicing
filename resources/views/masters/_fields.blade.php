@@ -144,7 +144,59 @@
         <label class="form-label">Name</label>
         <input name="name" class="form-control" required value="{{ old('name', $row?->name ?? '') }}">
     </div>
+@elseif($type === 'states')
+    <div class="col-md-5">
+        <label class="form-label">Name</label>
+        <input name="name" class="form-control" required value="{{ old('name', $row?->name ?? '') }}" placeholder="Gujarat">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Code</label>
+        <input name="code" class="form-control text-uppercase" required maxlength="2" value="{{ old('code', $row?->code ?? '') }}" placeholder="24">
+    </div>
+@elseif($type === 'warehouses')
+    <div class="col-md-3">
+        <label class="form-label">Name</label>
+        <input name="name" class="form-control" required value="{{ old('name', $row?->name ?? '') }}" placeholder="Main store">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Code</label>
+        <input name="code" class="form-control text-uppercase" required value="{{ old('code', $row?->code ?? '') }}" placeholder="MAIN">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Address <span class="text-muted fw-normal">(optional)</span></label>
+        <input name="address" class="form-control" value="{{ old('address', $row?->address ?? '') }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Default</label>
+        <div class="form-check mt-2">
+            <input type="hidden" name="is_default" value="0">
+            <input class="form-check-input" type="checkbox" name="is_default" value="1" id="is_default_warehouse" @checked(old('is_default', $row?->is_default ?? false))>
+            <label class="form-check-label" for="is_default_warehouse">Yes</label>
+        </div>
+    </div>
+@elseif($type === 'financial-years')
+    <div class="col-md-3">
+        <label class="form-label">Name</label>
+        <input name="name" class="form-control" required value="{{ old('name', $row?->name ?? '') }}" placeholder="2026-27">
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Start date</label>
+        <input type="date" name="start_date" class="form-control" required value="{{ old('start_date', optional($row?->start_date)->toDateString()) }}">
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">End date</label>
+        <input type="date" name="end_date" class="form-control" required value="{{ old('end_date', optional($row?->end_date)->toDateString()) }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Current FY</label>
+        <div class="form-check mt-2">
+            <input type="hidden" name="is_current" value="0">
+            <input class="form-check-input" type="checkbox" name="is_current" value="1" id="is_current_fy" @checked(old('is_current', $row?->is_current ?? false))>
+            <label class="form-check-label" for="is_current_fy">Yes</label>
+        </div>
+    </div>
 @endif
+@if($type !== 'financial-years')
 <div class="col-md-2">
     <label class="form-label">Status</label>
     <div class="form-check mt-2">
@@ -153,3 +205,4 @@
         <label class="form-check-label" for="is_active_master">Active</label>
     </div>
 </div>
+@endif

@@ -270,6 +270,24 @@
                     'Sort' => $view->sort_order,
                     'Status' => ($view->is_active ?? true) ? 'Active' : 'Inactive',
                 ],
+                'states' => [
+                    'Name' => $view->name,
+                    'Code' => $view->code,
+                    'Status' => ($view->is_active ?? true) ? 'Active' : 'Inactive',
+                ],
+                'warehouses' => [
+                    'Name' => $view->name,
+                    'Code' => $view->code,
+                    'Address' => $view->address ?: '—',
+                    'Default' => ($view->is_default ?? false) ? 'Yes' : 'No',
+                    'Status' => ($view->is_active ?? true) ? 'Active' : 'Inactive',
+                ],
+                'financial-years' => [
+                    'Name' => $view->name,
+                    'Start' => \App\Helpers\IndianFormat::date($view->start_date),
+                    'End' => \App\Helpers\IndianFormat::date($view->end_date),
+                    'Current' => ($view->is_current ?? false) ? 'Yes' : 'No',
+                ],
                 default => [
                     'Name' => $view->name,
                     'Status' => ($view->is_active ?? true) ? 'Active' : 'Inactive',
@@ -350,6 +368,9 @@
                             'payment-terms' => $record->name,
                             'charge-types' => $record->code.' — '.$record->name,
                             'transporters' => $record->name,
+                            'states' => $record->code.' — '.$record->name,
+                            'warehouses' => $record->code.' — '.$record->name,
+                            'financial-years' => $record->name,
                             default => $record->name,
                         };
                         $subtitle = match ($type) {
@@ -359,9 +380,21 @@
                             'charge-types' => ($record->is_taxable ?? true) ? 'Taxable charge' : 'Non-taxable charge',
                             'transporters' => collect([$record->phone, $record->gstin])->filter()->implode(' · '),
                             'categories' => $record->parent?->name ? 'Under '.$record->parent->name : 'Top-level category',
+                            'states' => 'GST state code '.$record->code,
+                            'warehouses' => collect([
+                                ($record->is_default ?? false) ? 'Default warehouse' : null,
+                                $record->address,
+                            ])->filter()->implode(' · '),
+                            'financial-years' => \App\Helpers\IndianFormat::date($record->start_date).' to '.\App\Helpers\IndianFormat::date($record->end_date)
+                                .(($record->is_current ?? false) ? ' · Current' : ''),
                             default => null,
                         };
-                        $isActive = (bool) ($record->is_active ?? true);
+                        $isActive = $type === 'financial-years'
+                            ? (bool) ($record->is_current ?? false)
+                            : (bool) ($record->is_active ?? true);
+                        $statusLabel = $type === 'financial-years'
+                            ? (($record->is_current ?? false) ? 'Current' : 'Other')
+                            : (($record->is_active ?? true) ? 'Active' : 'Inactive');
                         $isEditing = $edit && (int) $edit->id === (int) $record->id;
                         $isViewing = $view && (int) $view->id === (int) $record->id;
                     @endphp
@@ -375,7 +408,7 @@
                         <td>
                             <span class="status-pill {{ $isActive ? 'on' : 'off' }}">
                                 <i class="bi bi-{{ $isActive ? 'check-circle' : 'slash-circle' }}"></i>
-                                {{ $isActive ? 'Active' : 'Inactive' }}
+                                {{ $statusLabel }}
                             </span>
                         </td>
                         <td class="text-end">

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Helpers\IndianFormat;
 use App\Mail\DocumentMail;
+use App\Models\CommissionInvoice;
 use App\Models\CompanyProfile;
 use App\Models\EmailLog;
 use App\Models\EmailTemplate;
@@ -33,10 +34,31 @@ class DocumentMailService
         Config::set('mail.from.name', $smtp->from_name ?: ($smtp->from_email ?? 'JST'));
 
         if ($smtp->usesSendmail()) {
-            // GoDaddy recommended path when outbound TCP SMTP (incl. relay host) is blocked.
+            if (\PHP_OS_FAMILY === 'Windows') {
+                throw new RuntimeException(
+                    'Sendmail cannot run on Windows. Test email from the live server (billing.jstmachinetools.com), or temporarily set Mailer to SMTP in Settings → Email.'
+                );
+            }
+
+            // Prefer the host php.ini path; keep -t/-i so Symfony does not use interactive -bs SMTP mode.
+            $path = trim((string) (ini_get('sendmail_path') ?: '/usr/sbin/sendmail -t -i'));
+            if ($path === '') {
+                $path = '/usr/sbin/sendmail -t -i';
+            }
+            if (! str_contains($path, ' -t') && ! str_contains($path, ' -bs')) {
+                $path .= ' -t -i';
+            }
+            // -bs speaks SMTP over the binary and often fails on shared hosting with "Unable to write bytes on the wire".
+            if (str_contains($path, ' -bs')) {
+                $path = str_replace(' -bs', ' -t', $path);
+                if (! str_contains($path, ' -i') && ! str_contains($path, ' -oi')) {
+                    $path .= ' -i';
+                }
+            }
+
             Config::set('mail.default', 'sendmail');
             Config::set('mail.mailers.sendmail.transport', 'sendmail');
-            Config::set('mail.mailers.sendmail.path', '/usr/sbin/sendmail -t -i');
+            Config::set('mail.mailers.sendmail.path', $path);
 
             if (app()->bound('mail.manager')) {
                 app('mail.manager')->purge('sendmail');
@@ -229,6 +251,27 @@ class DocumentMailService
             ];
         }
 
+        if ($type === 'commission_invoice') {
+            $doc = CommissionInvoice::with('supplier')->findOrFail($documentId);
+            $supplier = $doc->supplier;
+            $base['customer_name'] = $doc->vendor_name
+                ?: ($supplier->legal_name ?? 'Sir / Madam');
+            $base['document_number'] = $doc->commission_invoice_number;
+            $base['document_date'] = IndianFormat::date($doc->invoice_date);
+            $base['amount'] = IndianFormat::money($doc->grand_total);
+            $base['document_subject'] = $doc->sale_reference ?: '';
+
+            return [
+                'to' => trim((string) ($supplier->email ?? '')),
+                'customer_name' => $base['customer_name'],
+                'document_number' => $doc->commission_invoice_number,
+                'document_date' => $base['document_date'],
+                'amount' => $base['amount'],
+                'document_subject' => $base['document_subject'],
+                'vars' => $base,
+            ];
+        }
+
         throw new RuntimeException('Unsupported document type.');
     }
 
@@ -247,7 +290,7 @@ class DocumentMailService
 
         $attachment = null;
         $attachmentName = null;
-        if (in_array($type, ['quotation', 'proforma', 'invoice', 'receipt'], true) && $documentId) {
+        if (in_array($type, ['quotation', 'proforma', 'invoice', 'receipt', 'commission_invoice'], true) && $documentId) {
             $pdf = $this->pdfs->forType($type, (int) $documentId);
             $attachment = $pdf['binary'];
             $attachmentName = $pdf['filename'];
@@ -328,6 +371,13 @@ class DocumentMailService
         $lower = strtolower($message.' '.$host);
         if (str_contains($lower, 'smtp.google.com')) {
             return 'Wrong Gmail host. Use smtp.gmail.com with port 587 and TLS.';
+        }
+        if (str_contains($lower, 'unable to write bytes on the wire')) {
+            if (\PHP_OS_FAMILY === 'Windows') {
+                return 'Mail transport failed (Sendmail is not available on Windows). Send from the live GoDaddy site, or switch Settings → Email to SMTP for local tests.';
+            }
+
+            return 'Mail transport failed writing to Sendmail/SMTP ("Unable to write bytes on the wire"). On GoDaddy keep Mailer = Sendmail, From = info@jstmachinetools.com, and confirm the supplier email is valid. If it still fails, try Mailer = SMTP, host 127.0.0.1, port 25, encryption None, blank username/password.';
         }
         if (
             str_contains($lower, 'maximum execution time')

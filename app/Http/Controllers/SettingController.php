@@ -228,8 +228,16 @@ class SettingController extends Controller
             'branch' => ['nullable', 'string', 'max:255'],
             'account_number' => ['required', 'string', 'max:50'],
             'ifsc' => ['nullable', 'string', 'max:20'],
+            'upi_id' => ['nullable', 'string', 'max:100', 'regex:/^[^@\s]+@[^@\s]+$/'],
+            'upi_name' => ['nullable', 'string', 'max:255'],
         ]);
         $data['ifsc'] = isset($data['ifsc']) ? strtoupper($data['ifsc']) : null;
+        $data['upi_id'] = isset($data['upi_id']) && $data['upi_id'] !== ''
+            ? strtolower(trim($data['upi_id']))
+            : null;
+        $data['upi_name'] = isset($data['upi_name']) && trim((string) $data['upi_name']) !== ''
+            ? trim((string) $data['upi_name'])
+            : null;
 
         return $data;
     }

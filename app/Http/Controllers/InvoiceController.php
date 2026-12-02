@@ -19,6 +19,7 @@ use App\Services\AmountInWords;
 use App\Services\DocumentNumberService;
 use App\Services\StockService;
 use App\Services\TaxCalculationService;
+use App\Support\UpiPaymentQr;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -354,11 +355,17 @@ class InvoiceController extends Controller
         $company = $this->companyProfile()?->loadMissing('state');
         $bank = BankAccount::where('is_default', true)->first()
             ?? BankAccount::where('is_active', true)->first();
+        $upiQr = UpiPaymentQr::pngDataUri(
+            $bank,
+            (float) $invoice->grand_total,
+            (string) $invoice->invoice_number,
+        );
 
         $pdf = Pdf::loadView('pdf.invoice', [
             'invoice' => $invoice,
             'company' => $company,
             'bank' => $bank,
+            'upiQr' => $upiQr,
         ])->setPaper('a4')->setOptions([
             'defaultFont' => 'DejaVu Sans',
             'dpi' => 96,

@@ -74,7 +74,7 @@
     <div class="list-hero mb-3">
         <div class="kicker">Bank Information</div>
         <h1>Bank Account details</h1>
-        <p>Manage multiple bank account. Active one will be used on Invoice.</p>
+        <p>Manage bank accounts used on invoices. Add a UPI ID on the default bank to show a payment QR on tax invoices.</p>
     </div>
     <div class="card mb-3"><div class="card-body">
         <h2 class="h6">Add bank account</h2>
@@ -85,6 +85,14 @@
             <div class="col-md-2"><input name="branch" class="form-control" placeholder="Branch" value="{{ old('branch') }}"></div>
             <div class="col-md-2"><input name="account_number" class="form-control" placeholder="Account no." required value="{{ old('account_number') }}"></div>
             <div class="col-md-2"><input name="ifsc" class="form-control" placeholder="IFSC" value="{{ old('ifsc') }}"></div>
+            <div class="col-md-3">
+                <input name="upi_id" class="form-control @error('upi_id') is-invalid @enderror" placeholder="UPI ID (e.g. name@okaxis)" value="{{ old('upi_id') }}">
+                @error('upi_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="col-md-3">
+                <input name="upi_name" class="form-control" placeholder="UPI name (optional)" value="{{ old('upi_name') }}">
+                <div class="form-text">Shown on UPI apps; defaults to account holder.</div>
+            </div>
             <div class="col-12">
                 <input type="hidden" name="is_default" value="0"><input type="hidden" name="is_active" value="0">
                 <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="is_default" value="1" checked><label class="form-check-label">Default</label></div>
@@ -107,6 +115,15 @@
                     <input type="checkbox" name="is_default" value="1" title="Default" @checked($bank->is_default)>
                     <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" name="is_active" value="1" title="Active" @checked($bank->is_active)>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-0">UPI ID</label>
+                    <input name="upi_id" class="form-control @error('upi_id') is-invalid @enderror" value="{{ old('upi_id', $bank->upi_id) }}" placeholder="name@okaxis">
+                    @error('upi_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-0">UPI name <span class="text-muted">(optional)</span></label>
+                    <input name="upi_name" class="form-control" value="{{ old('upi_name', $bank->upi_name) }}" placeholder="Defaults to account holder">
                 </div>
                 <div class="col-12"><button class="btn btn-sm btn-outline-primary">Update</button></div>
             </form>

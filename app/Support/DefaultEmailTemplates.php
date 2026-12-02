@@ -45,6 +45,13 @@ class DefaultEmailTemplates
                 'subject' => 'Payment acknowledgement {{document_number}} — {{company_name}}',
                 'body' => "Dear {{customer_name}},\n\nWe gratefully acknowledge your payment. Attached is receipt {{document_number}} dated {{document_date}} for {{amount}}.\n\nThank you for your continued trust in {{company_name}}.\n\nWith regards,\n{{company_name}}",
             ],
+            [
+                'code' => 'commission_invoice',
+                'name' => 'Commission invoice delivery',
+                'document_type' => 'commission_invoice',
+                'subject' => 'Commission invoice {{document_number}} — {{company_name}}',
+                'body' => "Dear {{customer_name}},\n\nPlease find attached commission invoice {{document_number}} dated {{document_date}} for {{amount}}.\n\nThis invoice is for our sales commission on the referred transaction. Kindly arrange settlement as per the agreed commercial terms. For any clarification, reply to this email.\n\nWith regards,\n{{company_name}}",
+            ],
         ];
     }
 
@@ -55,6 +62,7 @@ class DefaultEmailTemplates
             'proforma' => 'Proforma Invoice',
             'invoice' => 'Tax Invoice',
             'receipt' => 'Payment Receipt',
+            'commission_invoice' => 'Commission Invoice',
             default => 'Correspondence',
         };
     }

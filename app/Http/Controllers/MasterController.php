@@ -4,17 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\Brand;
 use App\Models\ChargeType;
+use App\Models\FinancialYear;
 use App\Models\HsnSacCode;
 use App\Models\PaymentMode;
 use App\Models\PaymentTerm;
 use App\Models\ProductCategory;
+use App\Models\State;
 use App\Models\TaxRate;
 use App\Models\Transporter;
 use App\Models\Uom;
+use App\Models\Warehouse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -69,7 +73,11 @@ class MasterController extends Controller
         /** @var class-string<Model> $model */
         $model = $meta['model'];
         $data = $this->payload($request, $type, null);
-        $model::create($data);
+
+        DB::transaction(function () use ($model, $data, $type) {
+            $this->clearExclusiveFlags($type, $data, null);
+            $model::create($data);
+        });
 
         return redirect()->route('masters.list', $type)->with('success', $meta['title'].' saved.');
     }
@@ -80,7 +88,12 @@ class MasterController extends Controller
         /** @var class-string<Model> $model */
         $model = $meta['model'];
         $record = $model::query()->findOrFail($id);
-        $record->update($this->payload($request, $type, $id));
+        $data = $this->payload($request, $type, $id);
+
+        DB::transaction(function () use ($record, $data, $type, $id) {
+            $this->clearExclusiveFlags($type, $data, $id);
+            $record->update($data);
+        });
 
         return redirect()->route('masters.list', $type)->with('success', $meta['title'].' updated.');
     }
@@ -147,6 +160,12 @@ class MasterController extends Controller
         if (array_key_exists('is_active', $rules)) {
             $data['is_active'] = $request->boolean('is_active');
         }
+        if (array_key_exists('is_default', $rules)) {
+            $data['is_default'] = $request->boolean('is_default');
+        }
+        if (array_key_exists('is_current', $rules)) {
+            $data['is_current'] = $request->boolean('is_current');
+        }
         if (array_key_exists('is_taxable', $rules)) {
             $data['is_taxable'] = $request->has('is_taxable') ? $request->boolean('is_taxable') : true;
         }
@@ -174,7 +193,7 @@ class MasterController extends Controller
             $data['sort_order'] = $data['sort_order'] ?? 0;
         }
 
-        if ($type === 'uoms' || $type === 'charge-types') {
+        if (in_array($type, ['uoms', 'charge-types', 'states', 'warehouses'], true)) {
             $data['code'] = strtoupper($data['code']);
         }
         if ($type === 'hsn') {
@@ -182,6 +201,24 @@ class MasterController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function clearExclusiveFlags(string $type, array $data, ?int $exceptId): void
+    {
+        if ($type === 'warehouses' && ! empty($data['is_default'])) {
+            Warehouse::query()
+                ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
+                ->update(['is_default' => false]);
+        }
+
+        if ($type === 'financial-years' && ! empty($data['is_current'])) {
+            FinancialYear::query()
+                ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
+                ->update(['is_current' => false]);
+        }
     }
 
     /**
@@ -254,6 +291,24 @@ class MasterController extends Controller
                 'name' => ['required', 'string', 'max:100', $unique('payment_modes', 'name')],
                 'is_active' => ['nullable', 'boolean'],
             ],
+            'states' => [
+                'name' => ['required', 'string', 'max:100'],
+                'code' => ['required', 'string', 'size:2', $unique('states', 'code')],
+                'is_active' => ['nullable', 'boolean'],
+            ],
+            'warehouses' => [
+                'name' => ['required', 'string', 'max:255'],
+                'code' => ['required', 'string', 'max:30', $unique('warehouses', 'code')],
+                'address' => ['nullable', 'string'],
+                'is_default' => ['nullable', 'boolean'],
+                'is_active' => ['nullable', 'boolean'],
+            ],
+            'financial-years' => [
+                'name' => ['required', 'string', 'max:50'],
+                'start_date' => ['required', 'date'],
+                'end_date' => ['required', 'date', 'after:start_date'],
+                'is_current' => ['nullable', 'boolean'],
+            ],
             default => abort(404),
         };
     }
@@ -273,6 +328,9 @@ class MasterController extends Controller
             'categories' => ['model' => ProductCategory::class, 'title' => 'Categories', 'hint' => 'Product groups', 'icon' => 'diagram-3'],
             'brands' => ['model' => Brand::class, 'title' => 'Brands', 'hint' => 'Machine and component brands', 'icon' => 'award'],
             'payment-modes' => ['model' => PaymentMode::class, 'title' => 'Payment Modes', 'hint' => 'NEFT, RTGS, UPI, cash', 'icon' => 'wallet2'],
+            'states' => ['model' => State::class, 'title' => 'States', 'hint' => 'GST state codes for place of supply', 'icon' => 'geo-alt'],
+            'warehouses' => ['model' => Warehouse::class, 'title' => 'Warehouses', 'hint' => 'Stock locations', 'icon' => 'building'],
+            'financial-years' => ['model' => FinancialYear::class, 'title' => 'Financial Years', 'hint' => 'Accounting periods for numbering', 'icon' => 'calendar3'],
         ];
     }
 }

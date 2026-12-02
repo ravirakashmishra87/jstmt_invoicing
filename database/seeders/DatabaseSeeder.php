@@ -97,7 +97,7 @@ class DatabaseSeeder extends Seeder
 
     private function seedAccess(): Collection
     {
-        $modules = ['dashboard', 'customers', 'suppliers', 'products', 'quotations', 'proformas', 'invoices', 'stock', 'receipts', 'reports', 'communication', 'settings', 'users', 'masters'];
+        $modules = ['dashboard', 'customers', 'suppliers', 'products', 'quotations', 'proformas', 'invoices', 'commission_invoices', 'stock', 'grns', 'receipts', 'reports', 'communication', 'settings', 'users', 'masters'];
         $actions = ['view', 'create', 'edit', 'delete', 'approve', 'export', 'print'];
 
         foreach ($modules as $module) {
@@ -159,8 +159,10 @@ class DatabaseSeeder extends Seeder
         $sync(Role::where('slug', 'accounts')->firstOrFail(), [
             'dashboard' => ['view'],
             'customers' => ['view'],
+            'suppliers' => ['view'],
             'proformas' => ['view', 'create', 'edit', 'approve', 'print'],
             'invoices' => ['view', 'create', 'edit', 'approve', 'print', 'export'],
+            'commission_invoices' => ['view', 'create', 'edit', 'approve', 'print'],
             'receipts' => ['view', 'create', 'edit', 'print'],
             'communication' => ['view', 'create', 'print'],
             'reports' => ['view', 'export', 'print'],
@@ -172,6 +174,7 @@ class DatabaseSeeder extends Seeder
             'dashboard' => ['view'],
             'products' => ['view'],
             'stock' => ['view', 'create', 'edit', 'print'],
+            'grns' => ['view', 'create', 'edit', 'approve', 'print'],
             'invoices' => ['view', 'print', 'approve'],
             'quotations' => ['view'],
         ]);
@@ -181,6 +184,7 @@ class DatabaseSeeder extends Seeder
             'suppliers' => ['view', 'create', 'edit', 'delete'],
             'products' => ['view', 'create', 'edit'],
             'stock' => ['view'],
+            'grns' => ['view', 'create', 'edit', 'approve', 'print'],
             'masters' => ['view', 'create', 'edit'],
         ]);
 
@@ -293,6 +297,8 @@ class DatabaseSeeder extends Seeder
             'invoice' => ['format_pattern' => '{FY}/{SEQ}', 'separator' => '/', 'zero_padding' => 3, 'reset_rule' => 'financial_year'],
             'receipt' => ['format_pattern' => 'RCT/{FY}/{SEQ}', 'prefix' => 'RCT', 'separator' => '/', 'zero_padding' => 3, 'reset_rule' => 'financial_year'],
             'stock_adjustment' => ['format_pattern' => 'ADJ/{FY}/{SEQ}', 'prefix' => 'ADJ', 'separator' => '/', 'zero_padding' => 3, 'reset_rule' => 'financial_year'],
+            'grn' => ['format_pattern' => 'GRN/{FY}/{SEQ}', 'prefix' => 'GRN', 'separator' => '/', 'zero_padding' => 3, 'reset_rule' => 'financial_year'],
+            'commission_invoice' => ['format_pattern' => 'CI/{FY}/{SEQ}', 'separator' => '/', 'zero_padding' => 3, 'reset_rule' => 'financial_year'],
         ];
 
         foreach ($series as $type => $values) {

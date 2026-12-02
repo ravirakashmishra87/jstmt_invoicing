@@ -219,7 +219,7 @@
                     <div class="col-md-4">
                         <label class="form-label">Email type</label>
                         <select name="document_type" id="document_type" class="form-select" required>
-                            @foreach(['general' => 'General email', 'quotation' => 'Quotation', 'proforma' => 'Proforma invoice', 'invoice' => 'Invoice', 'receipt' => 'Receipt'] as $value => $label)
+                            @foreach(['general' => 'General email', 'quotation' => 'Quotation', 'proforma' => 'Proforma invoice', 'invoice' => 'Invoice', 'receipt' => 'Receipt', 'commission_invoice' => 'Commission invoice'] as $value => $label)
                                 <option value="{{ $value }}" @selected(old('document_type', $type) === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -246,6 +246,11 @@
                             @foreach($receipts as $row)
                                 <option value="{{ $row->id }}" data-type="receipt" @selected((string) old('document_id', $documentId) === (string) $row->id && old('document_type', $type) === 'receipt')">
                                     {{ $row->receipt_number }} — {{ $row->customer->legal_name ?? 'Customer' }}
+                                </option>
+                            @endforeach
+                            @foreach($commissionInvoices as $row)
+                                <option value="{{ $row->id }}" data-type="commission_invoice" @selected((string) old('document_id', $documentId) === (string) $row->id && old('document_type', $type) === 'commission_invoice')">
+                                    {{ $row->commission_invoice_number }} — {{ $row->vendor_name ?: ($row->supplier->legal_name ?? 'Supplier') }}
                                 </option>
                             @endforeach
                         </select>
@@ -302,12 +307,12 @@
                     'previewTypeLabel' => $preview['type_label'] ?? 'Correspondence',
                     'previewBody' => $preview['body'] ?? '',
                     'previewMeta' => $preview['meta'] ?? [],
-                    'previewAttachment' => in_array(old('document_type', $type), ['quotation', 'proforma', 'invoice', 'receipt'], true)
+                    'previewAttachment' => in_array(old('document_type', $type), ['quotation', 'proforma', 'invoice', 'receipt', 'commission_invoice'], true)
                         ? 'document.pdf'
                         : null,
                 ])
                 <div class="compose-hint mt-3 mb-0">
-                    Recipients receive this branded HTML layout. PDF attachments are added automatically for quotations, proformas, invoices, and receipts.
+                    Recipients receive this branded HTML layout. PDF attachments are added automatically for quotations, proformas, invoices, receipts, and commission invoices.
                 </div>
             </div>
         </div>
@@ -359,6 +364,7 @@
         proforma: 'Proforma Invoice',
         invoice: 'Tax Invoice',
         receipt: 'Payment Receipt',
+        commission_invoice: 'Commission Invoice',
     };
 
     function escapeHtml(value) {

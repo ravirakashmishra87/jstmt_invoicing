@@ -26,4 +26,17 @@ class SupplierAddress extends Model
     {
         return $this->belongsTo(State::class);
     }
+
+    public function fullAddress(): string
+    {
+        return collect([
+            $this->address_line1,
+            $this->address_line2,
+            $this->city,
+            $this->district,
+            optional($this->state)->name,
+            $this->pin,
+            $this->country,
+        ])->filter()->implode(', ');
+    }
 }

@@ -114,7 +114,7 @@
 <div class="masters-hero">
     <div class="kicker">Administration</div>
     <h1>Master data</h1>
-    <p>Maintain units, tax rates, HSN/SAC codes, payment terms, brands, and other reference lists used across quotations, invoices, and stock.</p>
+    <p>Maintain units, tax rates, HSN/SAC, payment terms, states, warehouses, financial years, brands, and other reference lists used across documents and stock.</p>
 </div>
 
 <div class="row g-3">

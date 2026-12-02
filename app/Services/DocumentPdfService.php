@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Models\BankAccount;
+use App\Models\CommissionInvoice;
 use App\Models\CompanyProfile;
 use App\Models\Invoice;
 use App\Models\Proforma;
 use App\Models\Quotation;
 use App\Models\Receipt;
+use App\Support\UpiPaymentQr;
 use Barryvdh\DomPDF\Facade\Pdf;
 use RuntimeException;
 
@@ -23,6 +25,7 @@ class DocumentPdfService
             'proforma' => $this->proforma(Proforma::findOrFail($id)),
             'invoice' => $this->invoice(Invoice::findOrFail($id)),
             'receipt' => $this->receipt(Receipt::findOrFail($id)),
+            'commission_invoice' => $this->commissionInvoice(CommissionInvoice::findOrFail($id)),
             default => throw new RuntimeException('Unsupported document type.'),
         };
     }
@@ -141,11 +144,17 @@ class DocumentPdfService
         $company = CompanyProfile::with('state')->first();
         $bank = BankAccount::where('is_default', true)->first()
             ?? BankAccount::where('is_active', true)->first();
+        $upiQr = UpiPaymentQr::pngDataUri(
+            $bank,
+            (float) $invoice->grand_total,
+            (string) $invoice->invoice_number,
+        );
 
         $pdf = Pdf::loadView('pdf.invoice', [
             'invoice' => $invoice,
             'company' => $company,
             'bank' => $bank,
+            'upiQr' => $upiQr,
         ])->setPaper('a4')->setOptions([
             'defaultFont' => 'DejaVu Sans',
             'dpi' => 96,
@@ -176,6 +185,34 @@ class DocumentPdfService
         return [
             'binary' => $pdf->output(),
             'filename' => preg_replace('/[\/\\\\]+/', '-', $receipt->receipt_number).'.pdf',
+        ];
+    }
+
+    /**
+     * @return array{binary: string, filename: string}
+     */
+    public function commissionInvoice(CommissionInvoice $commissionInvoice): array
+    {
+        $commissionInvoice->load(['items', 'taxSummary', 'supplier']);
+        $company = CompanyProfile::query()->with('state')->first();
+        $bank = BankAccount::query()->where('is_default', true)->first()
+            ?? BankAccount::query()->where('is_active', true)->first();
+        $upiQr = UpiPaymentQr::pngDataUri(
+            $bank,
+            (float) $commissionInvoice->grand_total,
+            (string) $commissionInvoice->commission_invoice_number,
+        );
+
+        $pdf = Pdf::loadView('pdf.commission-invoice', [
+            'commissionInvoice' => $commissionInvoice,
+            'company' => $company,
+            'bank' => $bank,
+            'upiQr' => $upiQr,
+        ])->setPaper('a4');
+
+        return [
+            'binary' => $pdf->output(),
+            'filename' => preg_replace('/[\/\\\\]+/', '-', $commissionInvoice->commission_invoice_number).'.pdf',
         ];
     }
 
